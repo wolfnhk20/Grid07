@@ -19,6 +19,7 @@ public class PostService {
     private final PostRepository postRepository;
     private final CommentRepository commentRepository;
     private final StringRedisTemplate redisTemplate;
+    private final ViralityService viralityService;
 
     public String createPost(CreatePostRequest request) {
         Post post = Post.builder()
@@ -33,6 +34,7 @@ public class PostService {
     }
 
     public String addComment(Long postId, CreateCommentRequest request) {
+
         if (request.getDepthLevel() > 20) {
             return "Comment rejected: Maximum depth level reached.";
         }
@@ -47,13 +49,14 @@ public class PostService {
 
         commentRepository.save(comment);
 
+        viralityService.updateViralityScore(postId, 50);
+
         return "Comment added successfully.";
     }
 
     public String likePost(Long postId) {
-        String viralityKey = "post:" + postId + ":virality_score";
 
-        redisTemplate.opsForValue().increment(viralityKey, 20);
+        viralityService.updateViralityScore(postId, 20);
 
         return "Post liked successfully. Virality score updated.";
     }
